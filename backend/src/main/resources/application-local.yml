@@ -1,0 +1,9 @@
+# IntelliJ에서 MySQL 없이 빠르게 띄울 때: --spring.profiles.active=local
+spring:
+  datasource:
+    url: jdbc:h2:mem:board;MODE=MySQL
+    username: sa
+    password:
+  h2:
+    console:
+      enabled: true

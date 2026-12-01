@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: cloud-board-backend
+  datasource:
+    # k8s에서는 환경변수(DB_*)로 주입. 기본값은 로컬 MySQL 기준
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:board}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+    username: ${DB_USER:board}
+    password: ${DB_PASSWORD:board}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true   # /actuator/health/liveness, /actuator/health/readiness
+
+app:
+  version: ${APP_VERSION:local}
