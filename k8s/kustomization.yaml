@@ -11,7 +11,7 @@ resources:
 - frontend.yaml
 
 # CI(GitHub Actions)가 push마다 이 태그를 커밋 SHA로 바꾸고, ArgoCD가 그 변경을 배포한다.
-# 지금은 로컬에서 빌드한 이미지를 그대로 사용.
+# 직접 수정하지 말 것 (CI가 관리)
 images:
 - name: cloud-board-backend
   newName: hyejune/cloud-board-backend
