@@ -4,18 +4,18 @@ kind: Kustomization
 namespace: board
 
 resources:
-  - namespace.yaml
-  - mysql-secret.yaml
-  - mysql.yaml
-  - backend.yaml
-  - frontend.yaml
+- namespace.yaml
+- mysql-secret.yaml
+- mysql.yaml
+- backend.yaml
+- frontend.yaml
 
 # CI(GitHub Actions)가 push마다 이 태그를 커밋 SHA로 바꾸고, ArgoCD가 그 변경을 배포한다.
 # 지금은 로컬에서 빌드한 이미지를 그대로 사용.
 images:
-  - name: cloud-board-backend
-    newName: cloud-board-backend
-    newTag: dev
-  - name: cloud-board-frontend
-    newName: cloud-board-frontend
-    newTag: dev
+- name: cloud-board-backend
+  newName: hyejune/cloud-board-backend
+  newTag: d244285
+- name: cloud-board-frontend
+  newName: hyejune/cloud-board-frontend
+  newTag: d244285
