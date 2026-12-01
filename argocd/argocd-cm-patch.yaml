@@ -1,0 +1,6 @@
+# ArgoCD가 Git 저장소를 확인하는 간격 (기본 3분 → 1분, 시연 시간 단축용)
+# 적용: kubectl -n argocd patch configmap argocd-cm --patch-file argocd/argocd-cm-patch.yaml
+#       kubectl -n argocd rollout restart statefulset/argocd-application-controller deployment/argocd-repo-server
+data:
+  timeout.reconciliation: 60s
+  timeout.reconciliation.jitter: 10s
