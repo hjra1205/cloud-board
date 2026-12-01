@@ -1,0 +1,15 @@
+# ArgoCD 웹 UI를 port-forward 없이 https://localhost:8443 으로 열기 위한 서비스
+# (Docker Desktop은 LoadBalancer를 localhost에 연결해 준다. 80 포트는 게시판이 쓰므로 8443 사용)
+apiVersion: v1
+kind: Service
+metadata:
+  name: argocd-server-lb
+  namespace: argocd
+spec:
+  type: LoadBalancer
+  selector:
+    app.kubernetes.io/name: argocd-server
+  ports:
+    - name: https
+      port: 8443
+      targetPort: 8080

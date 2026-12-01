@@ -53,8 +53,6 @@ spec:
             - name: DB_PASSWORD
               valueFrom:
                 secretKeyRef: { name: mysql-secret, key: MYSQL_PASSWORD }
-            - name: APP_VERSION
-              value: dev
             - name: TZ
               value: Asia/Seoul
           # Spring 기동이 느리므로 startupProbe로 충분히 기다려준 뒤 liveness 시작

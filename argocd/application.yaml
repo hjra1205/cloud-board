@@ -1,0 +1,25 @@
+# ArgoCD가 GitHub 저장소의 k8s/ 폴더를 감시하다가, 바뀌면 클러스터에 자동 반영한다.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cloud-board
+  namespace: argocd
+  annotations:
+    # 서버 측 diff: k8s가 채워 넣는 기본값 때문에 생기는 가짜 OutOfSync 방지
+    argocd.argoproj.io/compare-options: ServerSideDiff=true
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/hjra1205/cloud-board.git
+    targetRevision: main
+    path: k8s
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: board
+  syncPolicy:
+    automated:
+      prune: true      # Git에서 지운 리소스는 클러스터에서도 삭제
+      selfHeal: true   # 누가 kubectl로 직접 바꿔도 Git 상태로 되돌림
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

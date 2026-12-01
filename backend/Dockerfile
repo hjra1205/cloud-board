@@ -18,6 +18,10 @@ RUN groupadd --system app && useradd --system --gid app app
 COPY --from=build /app/build/libs/app.jar app.jar
 USER app
 
+# CI에서 커밋 SHA를 넘겨 이미지에 버전을 새긴다 → /api/info 로 확인
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
+
 EXPOSE 8080
 # 컨테이너 메모리 limit 기준으로 힙 크기 결정
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-jar", "app.jar"]

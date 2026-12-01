@@ -1,0 +1,81 @@
+# main 브랜치에 push → 백엔드/프론트 이미지 빌드 후 Docker Hub에 push
+# → k8s/kustomization.yaml 의 이미지 태그를 커밋 SHA로 갱신해서 커밋
+# → 클러스터 안의 ArgoCD가 Git 변경을 감지해 자동 배포 (GitOps, pull 방식)
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'k8s/**'      # 태그 갱신 커밋이 다시 빌드를 부르지 않도록 (무한 루프 방지)
+      - 'argocd/**'
+      - '**.md'
+  workflow_dispatch:   # Actions 화면에서 수동 실행도 가능
+
+env:
+  DOCKERHUB_USERNAME: hyejune
+
+# 연달아 push해도 태그 갱신 커밋끼리 충돌하지 않도록 순서대로 실행
+concurrency:
+  group: ci-cd-main
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build & Push (${{ matrix.component }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        component: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 이미지 태그 결정 (커밋 SHA 앞 7자리)
+        run: echo "TAG=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Docker Hub 로그인
+        uses: docker/login-action@v3
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: 빌드 & push
+        uses: docker/build-push-action@v6
+        with:
+          context: ./${{ matrix.component }}
+          push: true
+          build-args: APP_VERSION=${{ env.TAG }}
+          tags: |
+            ${{ env.DOCKERHUB_USERNAME }}/cloud-board-${{ matrix.component }}:${{ env.TAG }}
+            ${{ env.DOCKERHUB_USERNAME }}/cloud-board-${{ matrix.component }}:latest
+          cache-from: type=gha,scope=${{ matrix.component }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.component }}
+
+  update-manifest:
+    name: k8s 매니페스트 이미지 태그 갱신
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # 태그 갱신 커밋을 push하기 위해 필요
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: kustomization.yaml 이미지 태그 변경
+        working-directory: k8s
+        run: |
+          TAG=${GITHUB_SHA::7}
+          kustomize edit set image \
+            cloud-board-backend=${DOCKERHUB_USERNAME}/cloud-board-backend:${TAG} \
+            cloud-board-frontend=${DOCKERHUB_USERNAME}/cloud-board-frontend:${TAG}
+          cat kustomization.yaml
+
+      - name: 커밋 & push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add k8s/kustomization.yaml
+          git commit -m "deploy: 이미지 태그를 ${GITHUB_SHA::7}(으)로 갱신 [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main
