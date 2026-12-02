@@ -9,6 +9,8 @@ on:
     paths-ignore:
       - 'k8s/**'      # 태그 갱신 커밋이 다시 빌드를 부르지 않도록 (무한 루프 방지)
       - 'argocd/**'
+      - 'scripts/**'
+      - 'docs/**'
       - '**.md'
   workflow_dispatch:   # Actions 화면에서 수동 실행도 가능
 
