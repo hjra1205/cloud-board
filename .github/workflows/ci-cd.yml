@@ -63,21 +63,30 @@ jobs:
       contents: write   # 태그 갱신 커밋을 push하기 위해 필요
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # 이 run을 부른 커밋이 아니라 main의 최신 상태에서 시작
 
-      - name: kustomization.yaml 이미지 태그 변경
-        working-directory: k8s
+      # 다른 run의 태그 갱신 커밋이 먼저 올라가 있어도 rebase 충돌이 나지 않도록,
+      # 매번 최신 main 위에서 태그를 새로 바꾸고 push한다. push가 밀리면 처음부터 다시.
+      - name: 이미지 태그 변경 → 커밋 → push
         run: |
           TAG=${GITHUB_SHA::7}
-          kustomize edit set image \
-            cloud-board-backend=${DOCKERHUB_USERNAME}/cloud-board-backend:${TAG} \
-            cloud-board-frontend=${DOCKERHUB_USERNAME}/cloud-board-frontend:${TAG}
-          cat kustomization.yaml
-
-      - name: 커밋 & push
-        run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add k8s/kustomization.yaml
-          git commit -m "deploy: 이미지 태그를 ${GITHUB_SHA::7}(으)로 갱신 [skip ci]"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git reset --hard origin/main
+            (cd k8s && kustomize edit set image \
+              cloud-board-backend=${DOCKERHUB_USERNAME}/cloud-board-backend:${TAG} \
+              cloud-board-frontend=${DOCKERHUB_USERNAME}/cloud-board-frontend:${TAG})
+            if git diff --quiet; then
+              echo "이미 ${TAG} 태그라 바꿀 것이 없음"; exit 0
+            fi
+            git commit -am "deploy: 이미지 태그를 ${TAG}(으)로 갱신 [skip ci]"
+            if git push origin HEAD:main; then
+              grep newTag k8s/kustomization.yaml; exit 0
+            fi
+            echo "push 실패(다른 커밋이 먼저 올라감) → ${attempt}번째 재시도"
+            sleep $((attempt * 3))
+          done
+          exit 1
