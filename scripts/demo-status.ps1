@@ -16,7 +16,15 @@ function Show-Title($text) {
 
 if ($Section -in 'all', 'k8s') {
     Show-Title "Kubernetes 리소스 (namespace: board)"
-    kubectl -n board get deploy,statefulset,pods,svc,pvc -o wide
+    # 터미널 폭이 좁아도 줄이 꺾이지 않도록 필요한 열만 출력
+    kubectl -n board get deploy,statefulset `
+        -o custom-columns='NAME:.metadata.name,KIND:.kind,READY:.status.readyReplicas,DESIRED:.spec.replicas,IMAGE:.spec.template.spec.containers[0].image'
+    Write-Host ""
+    kubectl -n board get pods
+    Write-Host ""
+    kubectl -n board get svc
+    Write-Host ""
+    kubectl -n board get pvc -o custom-columns='NAME:.metadata.name,STATUS:.status.phase,CAPACITY:.status.capacity.storage,STORAGECLASS:.spec.storageClassName'
 }
 
 if ($Section -in 'all', 'db') {
