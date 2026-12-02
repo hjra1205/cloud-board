@@ -19,7 +19,7 @@ export default function App() {
     <div className="container">
       <header className="header">
         <h1 onClick={goList}>Cloud Board</h1>
-        <p className="14주차 발표: CI/CD 자동 배포 확인">CI/CD 시연: push만으로 자동 배포되었습니다!</p>
+        <p className="subtitle">Kubernetes + ArgoCD로 자동 배포되는 게시판</p>
       </header>
 
       <main>
