@@ -15,7 +15,7 @@ resources:
 images:
 - name: cloud-board-backend
   newName: hyejune/cloud-board-backend
-  newTag: a3d799c
+  newTag: 895d4cb
 - name: cloud-board-frontend
   newName: hyejune/cloud-board-frontend
-  newTag: a3d799c
+  newTag: 895d4cb
